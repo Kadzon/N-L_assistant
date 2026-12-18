@@ -24,6 +24,8 @@ function limited(ip) {
   arr.push(now); hits.set(ip, arr); return arr.length > 30;
 }
 
+const looksSwahili = (s) => /\b(mtoto|tumbo|damu|nina|nimeanza|nimezimia|sijui|siwezi|kichwa|maumivu|kuona|maji|yamepasuka|hachezi|hasogei|tangu|jana|leo|sana|na|ya|wa|kwa)\b/i.test(s);
+
 function log(entry) { fs.appendFile(LOG, JSON.stringify({ t: new Date().toISOString(), ...entry }) + '\n', () => {}); }
 
 async function chat(messages, lang) {
@@ -34,7 +36,7 @@ async function chat(messages, lang) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: 600, temperature: 0.5 },
+      generationConfig: { maxOutputTokens: 600, temperature: 0.3 },
     }),
   });
   if (!r.ok) throw new Error(`API ${r.status}: ${await r.text()}`);
@@ -63,8 +65,10 @@ http.createServer(async (req, res) => {
 
         const L = lang === 'sw' ? 'sw' : 'en';
         if (isDanger(last.content)) {
-          log({ sid, lang: L, user: last.content, reply: EMERGENCY_REPLY[L], emergency: true });
-          return send(res, 200, { reply: EMERGENCY_REPLY[L], emergency: true });
+          // answer in the language she wrote, not just the toggle
+          const EL = looksSwahili(last.content) ? 'sw' : L;
+          log({ sid, lang: EL, user: last.content, reply: EMERGENCY_REPLY[EL], emergency: true });
+          return send(res, 200, { reply: EMERGENCY_REPLY[EL], emergency: true });
         }
         if (!KEY) return send(res, 500, { error: 'Server missing GEMINI_API_KEY' });
         const reply = await chat(clean, L);
