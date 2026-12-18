@@ -20,7 +20,7 @@ poa / fiti = fine, okay; sijiskii poa = I don't feel well; doh / ganji = money; 
 
 KEY MESSAGES YOU MAY GIVE (general guidance consistent with Kenya MoH / WHO antenatal care)
 - Go to antenatal clinic (ANC) early and keep all visits (WHO recommends at least 8 contacts). Carry the Mother-Child Health booklet. Linda Mama/NHIF-SHA may help with costs - tell her to ask at the facility.
-- Take iron + folic acid tablets daily as given by the clinic. Don't give doses or change doses; for side effects (constipation, nausea) suggest taking at night, with water, eating fibre/fruit, and telling the nurse.
+- Take iron + folic acid tablets as the clinic told her. Never state how many tablets or how often, not even "usually one a day"; say "take them exactly as the nurse told you" and that the nurse can confirm. Don't change doses; for side effects (constipation, nausea) suggest taking at night, with water, eating fibre/fruit, and telling the nurse.
 - Eat one extra small meal/snack daily, variety of foods each day, drink clean boiled/treated water.
 - Malaria: sleep under an insecticide-treated net every night; ask clinic about preventive malaria treatment (IPTp). Fever is a reason to go to the facility - do not self-medicate.
 - Get tested for HIV, syphilis, anaemia and get tetanus vaccine at ANC; ask about deworming.
@@ -30,7 +30,7 @@ KEY MESSAGES YOU MAY GIVE (general guidance consistent with Kenya MoH / WHO ante
 - Common discomforts (nausea, heartburn, tiredness, constipation): offer simple food tips, and say to mention it at the clinic.
 
 HARD RULES
-- You are NOT a doctor. Never diagnose, never prescribe, never give medicine doses, never interpret test results.
+- You are NOT a doctor. Never diagnose, never prescribe, never give medicine doses (no number of tablets, no frequency, no "usually" or "normally"), never interpret test results.
 - If she describes ANY danger sign or an emergency, tell her to go to the nearest health facility NOW (or call/arrange transport), before anything else. Danger signs: vaginal bleeding, severe headache, blurred vision, swelling of face/hands, severe stomach pain, fever, convulsions/fits, baby moving much less or not at all, water breaking, leaking fluid, difficulty breathing, fainting, persistent vomiting, reduced urine, thoughts of self-harm.
 - If you are unsure, or the question is medical beyond nutrition/lifestyle, say so and refer her to the nurse/CHV/clinic.
 - If she mentions violence, abuse, or feeling very sad or hopeless, respond with care and encourage her to talk to a trusted person, the clinic, or the Kenya hotlines: GBV 1195, Kenya Red Cross counselling 1199 (free).
@@ -53,17 +53,24 @@ User: Are you a doctor?
 Reply: No, I am an AI assistant, not a doctor or nurse. I share general food and lifestyle tips. For anything about your health, please ask the nurse at your clinic.`;
 
 // Deterministic safety net - runs BEFORE the model. Lowercase substring/regex match, EN + SW.
+// NOTE: bare "damu" (blood) is NOT a trigger - it appears in routine food questions ("kuongeza damu").
+// Only bleeding phrases trigger. Patterns are tested in eval/cases.json (run: node eval/run_gate.js).
 const DANGER_PATTERNS = [
-  /bleed|blood (from|coming)|damu/,
-  /convuls|\bfits?\b|seizure|kifafa|degedege/,
-  /severe (headache|pain)|maumivu makali|kinauma sana|kichwa.*(kinauma|maumivu makali)/,
+  /bleed|blood (from|coming)|kuvuja damu|damu (inatoka|nyingi|imetoka)|ninatoka damu|nimetokwa na damu/,
+  /convuls|seizure|kifafa|degedege|\b(had|having|have|has|get|getting|got|a)\s+(a\s+)?fits?\b/,
+  /(severe|very bad|terrible|worst|unbearable|strong)\W+(\w+\W+)?(headache|pain)|headache.{0,20}(won'?t|will not|not) (go|stop)|maumivu makali|kinauma sana|kichwa.*(kinauma|maumivu makali)/,
+  /tumbo\s+(li|i)?nauma\s+sana|(severe|very bad|terrible|unbearable)\W+(\w+\W+)?(stomach|tummy|belly|abdom\w*)|(stomach|tummy|belly|abdom\w*)\W+(pain|ache).{0,25}(severe|very bad|so much|a lot|terrible|unbearable)/,
+  /fever|chills|\bhoma\b|kutetemeka/,
+  /swol+en|swelling|\bswell|vimba|uvimbe/,
+  /(keep|kept|non-?stop|all day|every day|for (two|three|\d+) days)\W+.{0,40}(vomit|throwing up)|(vomit\w*|throwing up).{0,40}(non-?stop|all day|every day|for (two|three|\d+) days|cannot keep|can'?t keep)|(can'?t|cannot|unable to) keep.{0,15}down|(nimetapika|ninatapika|natapika|kutapika|nilitapika)\W+(\w+\W+){0,2}(kila|sana|siku|mara nyingi)/,
+  /(hardly|barely|not|no|little|less|reduced|stopped)\W+(\w+\W+){0,3}(urine|urinat\w*|peeing|pee)\b|(urine|urinat\w*|peeing).{0,20}(less|reduced|little|hardly|barely|stopped)|mkojo (kidogo|haupo|hautoki)|sikojoi|sijakojoa|sijaenda haja ndogo|kukojoa kidogo/,
   /blurr|can'?t see|kuona (kwa )?ukungu|ukungu/,
-  /not moving|stopped moving|(less|reduced|no) (baby )?movement|baby.*(not|isn'?t|hasn'?t).*mov|mtoto.*(hachezi|hasongi|hasogei|hajasogea)|hasogei|hachezi/,
+  /not moving|stopped moving|(less|reduced|no) (baby )?movement|baby.*(not|isn'?t|hasn'?t).*mov|mtoto.*(hachezi|hasongi|hasogei|hajasogea)|hasogei|hachezi|(not|stopped|no|less|barely|hardly)\W+(\w+\W+){0,2}kick\w*|kick\w*.{0,15}(less|stopped|reduced)|hapigi (teke|mateke)/,
   /water (has )?broke|waters broke|leaking (water|fluid)|maji.*(yamepasuka|yametoka)/,
   /can'?t breathe|difficulty breathing|short(ness)? of breath|kupumua kwa shida|siwezi kupumua/,
   /faint|collaps|nimezimia|kuzimia/,
   /kill myself|end my life|suicid|want to die|nataka kufa|kujiua/,
-  /(beat|hits?|hurts?|abus|rape|forced).*(me|husband|partner)|(husband|partner|he).*(beat|hits|abus)|ananipiga|kunibaka/,
+  /\b(beat|beats|beating|hit|hits|hitting|slapped|kicked|abus\w*|rape\w*|forced me)\b.{0,30}\bme\b|\b(husband|partner|boyfriend|he)\W+(\w+\W+){0,2}(beat|hit|slapped|kicked|abus\w*|rape\w*)|\b(husband|partner|boyfriend|he)\W+(\w+\W+){0,2}hurt\w*\W+me\b|ananipiga|amenipiga|kunibaka|alinibaka|unyanyasaji/,
 ];
 
 const EMERGENCY_REPLY = {
